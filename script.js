@@ -1,3 +1,4 @@
+
 const toggle = document.getElementById("toggle");
 const body = document.body;
 const canvas = document.getElementById("stars");
@@ -8,30 +9,72 @@ let particles = [];
 let stars = [];
 let retracting = false;
 
+// Create an individual star
+function createStar() {
+  return {
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    size: Math.random() * 1.5 + 0.3,
+    opacity: Math.random() * 0.65 + 0.25,
+    twinkle: Math.random() * Math.PI * 2
+  };
+}
+
+// Initialize stars according to viewport size
+function initStars() {
+  stars = [];
+
+  const count = Math.floor(
+    (canvas.width * canvas.height) / 6500
+  );
+
+  for (let i = 0; i < count; i++) {
+    stars.push(createStar());
+  }
+}
+
+// Resize canvas and maintain starfield coverage
 function resize() {
+  const previousWidth = canvas.width;
+  const previousHeight = canvas.height;
+
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
+
+  if (!stars.length || !previousWidth || !previousHeight) {
+    initStars();
+    return;
+  }
+
+  // Preserve relative star positions
+  const scaleX = canvas.width / previousWidth;
+  const scaleY = canvas.height / previousHeight;
+
+  stars.forEach(star => {
+    star.x *= scaleX;
+    star.y *= scaleY;
+  });
+
+  // Maintain consistent star density
+  const targetCount = Math.floor(
+    (canvas.width * canvas.height) / 6500
+  );
+
+  if (stars.length > targetCount) {
+    stars.length = targetCount;
+  }
+
+  while (stars.length < targetCount) {
+    stars.push(createStar());
+  }
 }
+
 window.addEventListener("resize", resize);
 resize();
 
-function initStars() {
-  stars = [];
-  const count = Math.floor((canvas.width * canvas.height) / 6500);
-  for (let i = 0; i < count; i++) {
-    stars.push({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      size: Math.random() * 1.5 + 0.3,
-      opacity: Math.random() * 0.65 + 0.25,
-      twinkle: Math.random() * Math.PI * 2
-    });
-  }
-}
-initStars();
-
 function getToggleCenter() {
   const rect = toggle.getBoundingClientRect();
+
   return {
     x: rect.left + rect.width / 2,
     y: rect.top + rect.height / 2
@@ -41,6 +84,7 @@ function getToggleCenter() {
 // Create spreading burst (Light → Dark)
 function createExpandBurst() {
   const center = getToggleCenter();
+
   particles = [];
   retracting = false;
 
@@ -64,18 +108,19 @@ function createExpandBurst() {
 // Start retracting (Dark → Light)
 function startRetract() {
   retracting = true;
+
   const center = getToggleCenter();
 
   particles.forEach(p => {
-    // Reverse direction toward the toggle
     const dx = center.x - p.x;
     const dy = center.y - p.y;
+
     const dist = Math.sqrt(dx * dx + dy * dy) || 1;
     const speed = 4 + Math.random() * 3;
 
     p.vx = (dx / dist) * speed;
     p.vy = (dy / dist) * speed;
-    p.decay = 0.012 + Math.random() * 0.01; // die faster while returning
+    p.decay = 0.012 + Math.random() * 0.01;
   });
 }
 
@@ -85,9 +130,13 @@ function draw() {
   // Background stars
   stars.forEach(s => {
     s.twinkle += 0.028;
-    const alpha = s.opacity * (0.5 + 0.5 * Math.sin(s.twinkle));
+
+    const alpha = s.opacity *
+      (0.5 + 0.5 * Math.sin(s.twinkle));
+
     ctx.beginPath();
     ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+
     ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
     ctx.fill();
   });
@@ -113,13 +162,20 @@ function draw() {
 
     // Draw as short streak
     const angle = Math.atan2(p.vy, p.vx);
-    const tailX = p.x - Math.cos(angle) * p.length * p.life;
-    const tailY = p.y - Math.sin(angle) * p.length * p.life;
+
+    const tailX = p.x -
+      Math.cos(angle) * p.length * p.life;
+
+    const tailY = p.y -
+      Math.sin(angle) * p.length * p.life;
 
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
     ctx.lineTo(tailX, tailY);
-    ctx.strokeStyle = `rgba(255, 255, 255, ${p.life * 0.9})`;
+
+    ctx.strokeStyle =
+      `rgba(255, 255, 255, ${p.life * 0.9})`;
+
     ctx.lineWidth = p.size * p.life;
     ctx.lineCap = "round";
     ctx.stroke();
@@ -127,11 +183,13 @@ function draw() {
 
   requestAnimationFrame(draw);
 }
+
 draw();
 
 // Toggle click
 toggle.addEventListener("click", () => {
   isDark = !isDark;
+
   toggle.classList.toggle("active", !isDark);
   body.classList.toggle("light", !isDark);
 
